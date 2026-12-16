@@ -20,7 +20,7 @@ jobs:
     outputs:
       version: ${{ steps.read.outputs.version }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - id: read
         name: Read __version__ and compare it with the tag
         run: |
@@ -41,8 +41,8 @@ jobs:
     needs: version
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
           cache: pip
@@ -54,18 +54,23 @@ jobs:
         shell: pwsh
         run: |
           $proc = Start-Process -FilePath dist\SesameStudio.exe -PassThru
+          $null = $proc.Handle  # keep a handle so ExitCode is available later
           Start-Sleep -Seconds 40
-          $all = Get-Process -Name SesameStudio -ErrorAction SilentlyContinue
+          # Read the state before stopping it: a killed process reports exit code -1.
+          $exitedEarly = $proc.HasExited
+          $code = if ($exitedEarly) { $proc.ExitCode } else { $null }
+          $all = @(Get-Process -Name SesameStudio -ErrorAction SilentlyContinue)
           $titles = @($all | ForEach-Object { $_.MainWindowTitle } | Where-Object { $_ })
-          Write-Host "Window titles: $($titles -join ' | ')"
+          Write-Host "::notice::SesameStudio.exe exited early: $exitedEarly (code $code); window titles: $($titles -join ' | ')"
           $all | Stop-Process -Force -ErrorAction SilentlyContinue
           if ($titles -match 'Unhandled exception|Failed to execute script|Fatal error') {
-            Write-Error "The frozen executable failed at startup"; exit 1
+            Write-Host "::error::The frozen executable failed at startup"; exit 1
           }
-          if ($proc.HasExited -and $proc.ExitCode -ne 0) {
-            Write-Error "SesameStudio.exe exited early with code $($proc.ExitCode)"; exit 1
+          if ($exitedEarly -and $code -ne 0) {
+            Write-Host "::error::SesameStudio.exe exited early with code $code"; exit 1
           }
           Write-Host "SesameStudio.exe started and stayed up."
+          exit 0
       - uses: actions/upload-artifact@v4
         with:
           name: windows
@@ -83,8 +88,8 @@ jobs:
     env:
       QT_QPA_PLATFORM: offscreen
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
           cache: pip
@@ -115,6 +120,7 @@ jobs:
           code=$?
           set -e
           cat smoke.log
+          echo "::notice::sesame-studio smoke run exit code $code (124 = still running at timeout)"
           if grep -qiE "traceback|ModuleNotFoundError|ImportError|could not load the qt platform plugin" smoke.log; then
             echo "::error::sesame-studio failed at startup"; exit 1
           fi
@@ -139,7 +145,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       TAG: ${{ github.ref_name }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: actions/download-artifact@v4
         with:
           path: packages
