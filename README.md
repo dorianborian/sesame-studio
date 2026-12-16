@@ -23,11 +23,21 @@ Sesame Studio is the standalone animation, pose sequencing, and OLED face design
 
 ---
 
-## Downloads & Releases (Windows)
+## Downloads & Releases
 
-For Windows users who want to run Sesame Studio without installing Python:
-* **Standalone Portable Executable**: Download `SesameStudio.exe` (or `SesameStudio-v3.0.0-windows-x64.zip`) from the [Releases](https://github.com/dorianborian/sesame-studio/releases) page.
+Prebuilt packages that need no Python install are attached to each release on the [Releases](https://github.com/dorianborian/sesame-studio/releases) page.
+
+### Windows
+* **Standalone Portable Executable**: Download `SesameStudio.exe` (or `SesameStudio-v3.0.0-windows-x64.zip`).
 * No installation, Python setup, or extra dependencies required. Simply double-click `SesameStudio.exe` to run.
+
+### Linux (Debian / Ubuntu, x86-64)
+* Download `sesame-studio_3.0.0_amd64.deb` and install it with apt, which also pulls in the few system libraries it needs:
+  ```bash
+  sudo apt install ./sesame-studio_3.0.0_amd64.deb
+  ```
+* Launch **Sesame Studio** from your applications menu, or run `sesame-studio` (optionally followed by a `face-bitmaps.h` or `.sesproj` path).
+* Works on Ubuntu 22.04+ and Debian 12+. Remove it with `sudo apt remove sesame-studio`.
 
 ---
 
@@ -66,6 +76,17 @@ pip install pyinstaller
 python build_windows_exe.py
 ```
 This generates `dist/SesameStudio.exe` and `dist/SesameStudio-v3.0.0-windows-x64.zip`.
+
+### Building the Linux .deb
+On Debian or Ubuntu:
+```bash
+pip install pyinstaller
+python build_linux_deb.py
+```
+This generates `dist/sesame-studio_3.0.0_amd64.deb`. The package requires at least the glibc of the machine that built it, so build on the oldest distribution you want to support.
+
+### Release automation
+Pushing a `v*` tag that matches `__version__` in `app/__init__.py` runs `.github/workflows/release.yml`, which tests the app, builds the Windows executable and the Linux `.deb` on GitHub-hosted runners, and publishes them to a GitHub release with the notes in `docs/releases/<tag>.md`.
 
 ---
 
@@ -128,7 +149,8 @@ sesame-studio/
 ├── tools/
 │   └── build_model.py       # STEP assembly → assets/model converter (needs cadquery-ocp, scipy)
 ├── tests/                   # pytest suite (model, physics, timeline, faces, viewport, tutorial)
-├── build_windows_exe.py     # Release packaging script
+├── build_windows_exe.py     # Windows .exe packaging script
+├── build_linux_deb.py       # Linux .deb packaging script
 ├── SesameStudio.spec        # PyInstaller specification
 ├── requirements.txt         # Python package dependencies
 ├── sesame_studio.py         # Application entry point

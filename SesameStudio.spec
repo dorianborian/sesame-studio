@@ -1,10 +1,18 @@
 # -*- mode: python ; coding: utf-8 -*-
-"""PyInstaller specification file for building Sesame Studio on Windows.
-Produces a standalone, portable single-file executable (SesameStudio.exe)
-with the bundled 3D robot model, firmware templates, and application icons.
+"""PyInstaller specification file for building Sesame Studio.
+
+Windows: a standalone, portable single-file executable (SesameStudio.exe).
+Linux:   a one-directory bundle (dist/sesame-studio/) that build_linux_deb.py
+         packages into a .deb; onedir avoids unpacking to /tmp on every launch.
+
+Both bundle the 3D robot model, firmware templates, and application icons.
 """
 
+import sys
+
 from PyInstaller.utils.hooks import collect_submodules, collect_data_files
+
+IS_WINDOWS = sys.platform == "win32"
 
 block_cipher = None
 
@@ -68,25 +76,47 @@ a = Analysis(
 
 pyz = PYZ(a.pure, a.zipped_data, cipher=block_cipher)
 
-exe = EXE(
-    pyz,
-    a.scripts,
-    a.binaries,
-    a.zipfiles,
-    a.datas,
-    [],
-    name="SesameStudio",
-    debug=False,
-    bootloader_ignore_signals=False,
-    strip=False,
-    upx=False,
-    upx_exclude=[],
-    runtime_tmpdir=None,
-    console=False,
-    disable_windowed_traceback=False,
-    argv_emulation=False,
-    target_arch=None,
-    codesign_identity=None,
-    entitlements_file=None,
-    icon="assets/sesame-icon.ico",
-)
+if IS_WINDOWS:
+    exe = EXE(
+        pyz,
+        a.scripts,
+        a.binaries,
+        a.zipfiles,
+        a.datas,
+        [],
+        name="SesameStudio",
+        debug=False,
+        bootloader_ignore_signals=False,
+        strip=False,
+        upx=False,
+        upx_exclude=[],
+        runtime_tmpdir=None,
+        console=False,
+        disable_windowed_traceback=False,
+        argv_emulation=False,
+        target_arch=None,
+        codesign_identity=None,
+        entitlements_file=None,
+        icon="assets/sesame-icon.ico",
+    )
+else:
+    exe = EXE(
+        pyz,
+        a.scripts,
+        [],
+        exclude_binaries=True,
+        name="sesame-studio",
+        debug=False,
+        bootloader_ignore_signals=False,
+        strip=False,
+        upx=False,
+        console=False,
+    )
+    coll = COLLECT(
+        exe,
+        a.binaries,
+        a.datas,
+        strip=False,
+        upx=False,
+        name="sesame-studio",
+    )

@@ -38,6 +38,9 @@ def main() -> int:
     app = QApplication(sys.argv)
     app.setApplicationName("Sesame Studio")
     app.setOrganizationName("SesameRobot")
+    # Matches the installed sesame-studio.desktop so Wayland/X11 shells show
+    # the right icon and group windows (no effect on Windows).
+    app.setDesktopFileName("sesame-studio")
     theme.apply_theme(app)
     if os.path.exists(ICON_ICO_PATH):
         app.setWindowIcon(QIcon(ICON_ICO_PATH))

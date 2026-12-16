@@ -7,6 +7,7 @@ Usage:
 
 import hashlib
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -20,6 +21,15 @@ def compute_sha256(filepath: Path) -> str:
         while chunk := f.read(65536):
             h.update(chunk)
     return h.hexdigest()
+
+
+def read_version(repo_root: Path) -> str:
+    """Read __version__ from app/__init__.py without importing the app (and Qt)."""
+    text = (repo_root / "app" / "__init__.py").read_text(encoding="utf-8")
+    match = re.search(r'^__version__\s*=\s*["\']([^"\']+)["\']', text, re.M)
+    if not match:
+        sys.exit("ERROR: could not find __version__ in app/__init__.py")
+    return match.group(1)
 
 
 def ensure_icon(assets_dir: Path) -> Path:
@@ -87,7 +97,7 @@ def main():
     print(f"SHA-256:    {exe_sha}")
 
     # 3. Create zip package
-    zip_path = dist_dir / "SesameStudio-v3.0.0-windows-x64.zip"
+    zip_path = dist_dir / f"SesameStudio-v{read_version(repo_root)}-windows-x64.zip"
     print(f"\nCreating release archive: {zip_path.name}...")
     with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as zf:
         zf.write(exe_path, arcname="SesameStudio.exe")
